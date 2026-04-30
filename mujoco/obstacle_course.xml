@@ -1,0 +1,209 @@
+<?xml version="1.0"?>
+<!--
+  obstacle_course.xml — SERAPH Obstacle Avoidance Test Scene
+
+  Layout (top-down, Y up = north):
+  ─────────────────────────────────────────────────────────────────────
+  Robot starts at (0.5, 0.5) facing +X (east).
+  Goal   marker at (8.5, 0.5) — end of the corridor.
+
+  Three large boxes are placed DIRECTLY on the robot's straight-line
+  path so VFH+ is forced to steer around them:
+
+    BOX-1 (RED)   x=2.5, y= 0.5  — centre of path, forces early turn
+    BOX-2 (GREEN) x=4.5, y= 0.8  — slightly north, forces south detour
+    BOX-3 (BLUE)  x=6.5, y= 0.2  — slightly south, forces north detour
+
+  Side walls channel the robot into a 3 m wide corridor so the scene
+  reads clearly from the overhead camera.
+  ─────────────────────────────────────────────────────────────────────
+-->
+<mujoco model="obstacle_course">
+
+  <compiler angle="radian" autolimits="true"/>
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast"/>
+
+  <default>
+    <joint damping="0.05" armature="0.01"/>
+    <geom condim="3" contype="1" conaffinity="1"/>
+  </default>
+
+  <!-- ====================================================================
+       ASSETS
+       ==================================================================== -->
+  <asset>
+    <!-- Concrete floor -->
+    <texture name="concrete" type="2d" builtin="checker"
+             width="512" height="512"
+             rgb1="0.50 0.50 0.50" rgb2="0.66 0.66 0.66"/>
+    <material name="floor_mat"  texture="concrete" texrepeat="12 4"
+              reflectance="0.04"/>
+    <material name="wall_mat"   rgba="0.84 0.81 0.74 1"/>
+    <!-- Obstacle colours -->
+    <material name="box_red"    rgba="0.90 0.18 0.10 1"/>
+    <material name="box_green"  rgba="0.10 0.75 0.20 1"/>
+    <material name="box_blue"   rgba="0.10 0.35 0.95 1"/>
+    <!-- Robot -->
+    <material name="chassis_mat" rgba="0.35 0.55 0.75 1"/>
+    <material name="wheel_mat"   rgba="0.12 0.12 0.12 1"/>
+    <material name="caster_mat"  rgba="0.50 0.50 0.50 1"/>
+    <material name="camera_mat"  rgba="0.20 0.20 0.20 1"/>
+    <material name="lidar_mat"   rgba="0.10 0.78 0.10 1"/>
+  </asset>
+
+  <!-- ====================================================================
+       WORLDBODY
+       ==================================================================== -->
+  <worldbody>
+
+    <!-- Lighting -->
+    <light name="ambient" pos="5 0 8" dir="0 0 -1"
+           diffuse="0.65 0.65 0.65" specular="0.05 0.05 0.05"
+           castshadow="false"/>
+    <light name="bay1" pos="2 0 6" dir="0 0 -1"
+           diffuse="0.60 0.60 0.60" castshadow="true"/>
+    <light name="bay2" pos="7 0 6" dir="0 0 -1"
+           diffuse="0.60 0.60 0.60" castshadow="true"/>
+
+    <!-- Floor: 11 m long × 8 m wide corridor -->
+    <geom name="floor" type="plane" size="6 5 0.05"
+          pos="4.5 0.5 0" material="floor_mat" friction="1 0.005 0.0001"/>
+
+    <!-- Perimeter walls  -->
+    <!-- West wall -->
+    <geom name="wall_west"  type="box" size="0.10 5.00 1.50"
+          pos="-0.60 0.5 1.50" material="wall_mat"/>
+    <!-- East wall -->
+    <geom name="wall_east"  type="box" size="0.10 5.00 1.50"
+          pos=" 9.60 0.5 1.50" material="wall_mat"/>
+    <!-- North wall (y = +4.5) — far enough that avoidance turns never reach it -->
+    <geom name="wall_north" type="box" size="5.10 0.10 1.50"
+          pos="4.50 4.60 1.50" material="wall_mat"/>
+    <!-- South wall (y = -3.5) -->
+    <geom name="wall_south" type="box" size="5.10 0.10 1.50"
+          pos="4.50 -3.60 1.50" material="wall_mat"/>
+
+    <!-- ──────────────────────────────────────────────────────────────────
+         OBSTACLE BOXES  (all directly or near the straight-line path)
+         Each box is 0.6 m tall so the LiDAR at z≈0.24 m sees them cleanly.
+         ────────────────────────────────────────────────────────────────── -->
+
+    <!-- BOX 1 — RED  — dead centre of path at x=2.5 -->
+    <geom name="box1" type="box" size="0.30 0.30 0.30"
+          pos="2.5 0.5 0.30" material="box_red"/>
+
+    <!-- BOX 2 — GREEN — north of centre at x=4.5 -->
+    <geom name="box2" type="box" size="0.30 0.30 0.30"
+          pos="4.5 1.00 0.30" material="box_green"/>
+
+    <!-- BOX 3 — BLUE — south of centre at x=6.5 -->
+    <geom name="box3" type="box" size="0.30 0.30 0.30"
+          pos="6.5 0.00 0.30" material="box_blue"/>
+
+    <!-- ──────────────────────────────────────────────────────────────────
+         OVERHEAD CAMERA  (birds-eye view of the whole corridor)
+         ────────────────────────────────────────────────────────────────── -->
+    <camera name="overhead" pos="4.5 0.5 10"
+            xyaxes="1 0 0  0 1 0" fovy="75"/>
+
+    <!-- CHASE CAMERA  (follows from behind, slightly elevated) -->
+    <!-- Mounted on base_link below -->
+
+    <!-- Goal marker — bright yellow disc, no collision -->
+    <geom name="goal_marker" type="cylinder" size="0.35 0.008"
+          pos="8.5 0.5 0.008" rgba="1 0.92 0.0 1"
+          contype="0" conaffinity="0"/>
+    <site name="goal_site" pos="8.5 0.5 0.05"
+          size="0.05" rgba="1 0.85 0 1"/>
+
+    <!-- ──────────────────────────────────────────────────────────────────
+         BCR BOT AMR  — identical sensor / actuator layout to main scene
+         Starts at (0.5, 0.5) facing +X.
+         ────────────────────────────────────────────────────────────────── -->
+    <body name="base_link" pos="0.5 0.5 0.1375">
+      <freejoint name="root"/>
+
+      <!-- Chassis -->
+      <geom name="chassis" type="box" size="0.175 0.15 0.075"
+            mass="5.0" material="chassis_mat" friction="0.5 0.005 0.0001"/>
+
+      <site name="imu_site" pos="0 0 0" size="0.006" rgba="1 0 0 1"/>
+
+      <!-- Left drive wheel -->
+      <body name="left_wheel" pos="0 0.1475 -0.075">
+        <joint name="left_wheel_joint" type="hinge" axis="0 1 0"
+               damping="0.05" armature="0.01"/>
+        <geom name="left_wheel" type="cylinder"
+              fromto="0 -0.0125 0 0 0.0125 0" size="0.0625"
+              mass="0.5" material="wheel_mat"
+              friction="1.5 0.005 0.0001" condim="3"/>
+      </body>
+
+      <!-- Right drive wheel -->
+      <body name="right_wheel" pos="0 -0.1475 -0.075">
+        <joint name="right_wheel_joint" type="hinge" axis="0 1 0"
+               damping="0.05" armature="0.01"/>
+        <geom name="right_wheel" type="cylinder"
+              fromto="0 -0.0125 0 0 0.0125 0" size="0.0625"
+              mass="0.5" material="wheel_mat"
+              friction="1.5 0.005 0.0001" condim="3"/>
+      </body>
+
+      <!-- Casters -->
+      <geom name="front_caster" type="sphere" size="0.015"
+            pos=" 0.14 0 -0.1185" mass="0.1" material="caster_mat"
+            friction="0.01 0.001 0.0001" condim="1"/>
+      <geom name="rear_caster"  type="sphere" size="0.015"
+            pos="-0.14 0 -0.1185" mass="0.1" material="caster_mat"
+            friction="0.01 0.001 0.0001" condim="1"/>
+
+      <!-- Depth camera -->
+      <body name="camera_link" pos="0.175 0 0.0125">
+        <geom name="camera_geom" type="box" size="0.035 0.040 0.025"
+              mass="0.10" material="camera_mat"/>
+        <site name="camera_optical" pos="0 0 0" size="0.005" rgba="0 0.4 1 1"/>
+        <camera name="front_camera" pos="0 0 0"
+                xyaxes="0 -1 0 0 0 1" fovy="60"/>
+        <!-- Chase cam — 1.5 m behind, 0.8 m up, looks forward -->
+        <camera name="chase_cam" pos="-1.5 0 0.8"
+                xyaxes="0 -1 0 0.46 0 0.89" fovy="70"/>
+      </body>
+
+      <!-- LiDAR -->
+      <body name="lidar_link" pos="0 0 0.075">
+        <geom name="lidar_geom" type="cylinder" size="0.040 0.020"
+              mass="0.20" material="lidar_mat"/>
+        <site name="lidar_site" pos="0 0 0.025" size="0.008" rgba="0 1 0 1"/>
+      </body>
+
+    </body><!-- /base_link -->
+
+  </worldbody>
+
+  <!-- ====================================================================
+       VELOCITY ACTUATORS  (same interface as main scene)
+       ctrl[0] = left_wheel  [rad/s]   ctrlrange ±3 rad/s
+       ctrl[1] = right_wheel [rad/s]
+       ==================================================================== -->
+  <actuator>
+    <velocity name="left_wheel_vel"  joint="left_wheel_joint"
+              kv="0.5" gear="1" ctrlrange="-20 20"/>
+    <velocity name="right_wheel_vel" joint="right_wheel_joint"
+              kv="0.5" gear="1" ctrlrange="-20 20"/>
+  </actuator>
+
+  <!-- ====================================================================
+       SENSOR SUITE  (identical to main scene)
+       ==================================================================== -->
+  <sensor>
+    <gyro          name="gyro"        site="imu_site"/>
+    <accelerometer name="accel"       site="imu_site"/>
+    <jointvel      name="left_vel_s"  joint="left_wheel_joint"/>
+    <jointvel      name="right_vel_s" joint="right_wheel_joint"/>
+    <framepos      name="base_pos"    objtype="body" objname="base_link"/>
+    <framequat     name="base_quat"   objtype="body" objname="base_link"/>
+    <framelinvel   name="base_linvel" objtype="body" objname="base_link"/>
+    <frameangvel   name="base_angvel" objtype="body" objname="base_link"/>
+  </sensor>
+
+</mujoco>

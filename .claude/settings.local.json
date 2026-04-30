@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash('~/myenv/Scripts/python.exe' -c ' *)",
+      "Bash(/c/Users/user/Downloads/robo_hack/myenv/Scripts/pip.exe install *)",
+      "Bash(/c/Users/user/Downloads/robo_hack/myenv/Scripts/python.exe -c ' *)",
+      "Bash(/c/Users/user/Downloads/robo_hack/myenv/Scripts/python.exe test_bcr_bot.py --no-viewer)",
+      "Bash(myenv/Scripts/python.exe -c \"import mujoco; print\\(mujoco.__version__\\)\")",
+      "Bash(myenv\\\\Scripts\\\\python.exe -c \"import mujoco; print\\('mujoco', mujoco.__version__\\); import numpy; print\\('numpy', numpy.__version__\\)\")",
+      "Bash(\"myenv/Scripts/python.exe\" mujoco/verify_sensors.py)",
+      "Bash(myenv/Scripts/python.exe -c ' *)",
+      "Bash(\"myenv/Scripts/python.exe\" mujoco/verify_sensors.py --save-imgs)",
+      "Bash(python verify_sensors.py --check 0.1 --save-imgs)"
+    ]
+  }
+}
